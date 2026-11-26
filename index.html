@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSE 246: Searching Algorithms Interactive Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome for clean academic icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              emerald: '#10b981',
+              indigo: '#6366f1',
+              slate: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth custom transitions for pointers and array blocks */
+    .array-box {
+      transition: all 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .code-line {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+    @keyframes pulsePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: pulsePop 0.35s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand / Course Info -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md">
+          <i class="fa-solid fa-magnifying-glass-chart text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">CSE 246</span>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Searching Algorithms</h1>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Interactive Simulation &bull; Linear Search vs. Binary Search</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pills -->
+      <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+        <button id="mode-linear" onclick="setMode('linear')" class="mode-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow">
+          <i class="fa-solid fa-arrow-right-long"></i>
+          <span>Linear Search</span>
+        </button>
+        <button id="mode-binary" onclick="setMode('binary')" class="mode-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+          <i class="fa-solid fa-code-branch"></i>
+          <span>Binary Search</span>
+        </button>
+        <button id="mode-race" onclick="setMode('race')" class="mode-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+          <i class="fa-solid fa-flag-checkered"></i>
+          <span>Race Mode</span>
+        </button>
+      </div>
+
+      <!-- Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition" title="Toggle Dark/Light Theme">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. Dataset & Target Configuration Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-indigo-500"></i> Dataset &amp; Search Key Controls
+          </h2>
+        </div>
+
+        <!-- Lecture Slide Presets -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Lecture Presets:</span>
+          <button onclick="loadPreset('linear')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 transition">
+            Slide Ex 1: Linear [10..40], Key=30
+          </button>
+          <button onclick="loadPreset('binary')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition">
+            Slide Ex 2: Binary [2..91], Key=23
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4 items-end">
+        <!-- Custom Array Input -->
+        <div class="md:col-span-5 space-y-1.5">
+          <label for="array-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Array Elements <span class="text-slate-400 font-normal">(comma-separated, max 20)</span>
+          </label>
+          <div class="flex gap-2">
+            <input id="array-input" type="text" value="10, 50, 30, 70, 80, 60, 20, 90, 40"
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button onclick="applyCustomArray()" class="px-3.5 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:bg-slate-700 dark:hover:bg-slate-600 transition shrink-0">
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <!-- Random Generator -->
+        <div class="md:col-span-4 space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Random Array Generator <span id="rand-size-label" class="text-indigo-600 dark:text-indigo-400 font-mono">(N = 10)</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="rand-size" type="range" min="5" max="20" value="10" oninput="document.getElementById('rand-size-label').textContent = `(N = ${this.value})`"
+              class="w-24 accent-indigo-600 cursor-pointer" />
+            <button onclick="generateRandomArray(false)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition">
+              Unsorted
+            </button>
+            <button onclick="generateRandomArray(true)" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold transition">
+              Sorted
+            </button>
+          </div>
+        </div>
+
+        <!-- Target Key Input & Quick Scenarios -->
+        <div class="md:col-span-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="key-input" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Target Key</label>
+            <div class="flex gap-1">
+              <button onclick="setScenarioKey('best')" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold hover:opacity-80" title="Best Case Key">Best</button>
+              <button onclick="setScenarioKey('worst')" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-semibold hover:opacity-80" title="Worst Case Found Key">Worst</button>
+              <button onclick="setScenarioKey('notfound')" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-semibold hover:opacity-80" title="Key Not Present (-1)">-1</button>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input id="key-input" type="number" value="30"
+              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button onclick="updateTargetKey()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition shrink-0">
+              Set Key
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unsorted Warning Banner for Binary Search / Race Mode -->
+      <div id="unsorted-warning" class="hidden mt-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-amber-800 dark:text-amber-200 text-xs sm:text-sm">
+          <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base"></i>
+          <span><strong>Prerequisite Alert:</strong> Binary Search requires a <strong>sorted array</strong> (ascending). Running Binary Search on unsorted data produces undefined results!</span>
+        </div>
+        <button onclick="sortCurrentArray()" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm transition">
+          <i class="fa-solid fa-arrow-up-1-9 mr-1"></i> Sort Array Ascending
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Main Interactive Visualization Stage -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <!-- Playback Controls Toolbar -->
+      <div class="bg-slate-50 dark:bg-slate-800/70 px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <!-- Step & Play Buttons -->
+        <div class="flex items-center gap-2">
+          <button onclick="resetSimulation()" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Reset to Step 0">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+          <button id="btn-prev" onclick="stepBackward()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition flex items-center gap-1.5 disabled:opacity-40">
+            <i class="fa-solid fa-backward-step"></i> <span class="hidden sm:inline">Prev</span>
+          </button>
+          <button id="btn-play" onclick="togglePlay()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-2">
+            <i id="play-icon" class="fa-solid fa-play"></i> <span id="play-text">Auto-Play</span>
+          </button>
+          <button id="btn-next" onclick="stepForward()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition flex items-center gap-1.5 disabled:opacity-40">
+            <span class="hidden sm:inline">Next</span> <i class="fa-solid fa-forward-step"></i>
+          </button>
+        </div>
+
+        <!-- Live Telemetry Badges -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Step:</span>
+            <span id="metric-step" class="font-mono font-bold text-slate-900 dark:text-white ml-1">0 / 0</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Comparisons:</span>
+            <span id="metric-comparisons" class="font-mono font-bold text-indigo-600 dark:text-indigo-400 ml-1">0</span>
+          </div>
+          <div id="complexity-badge" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            Ready
+          </div>
+        </div>
+
+        <!-- Speed Control -->
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-gauge-high text-slate-400 text-xs"></i>
+          <label for="speed-slider" class="text-xs text-slate-500 dark:text-slate-400">Speed:</label>
+          <input id="speed-slider" type="range" min="1" max="5" value="3" oninput="updateSpeed(this.value)" class="w-20 accent-emerald-600 cursor-pointer" />
+          <span id="speed-label" class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 w-8">1.0x</span>
+        </div>
+      </div>
+
+      <!-- Canvas / Stage Container -->
+      <div id="visualizer-stage" class="p-5 sm:p-8 space-y-6">
+        <!-- Dynamically populated by JS for Single Mode or Race Mode -->
+      </div>
+    </section>
+
+    <!-- 3. C++ Code Tracer & Call Stack Inspector (Shown in Linear / Binary modes) -->
+    <section id="code-tracer-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: C++ Code Block -->
+      <div class="lg:col-span-7 bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-3 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+            <span id="code-title" class="ml-2 text-xs font-mono font-semibold text-slate-300">linearSearch.cpp</span>
+          </div>
+
+          <!-- Iterative vs Recursive Toggle -->
+          <div class="flex items-center bg-slate-800 p-1 rounded-lg border border-slate-700">
+            <button id="impl-iterative" onclick="setImplementation('iterative')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition">
+              Iterative (Loop)
+            </button>
+            <button id="impl-recursive" onclick="setImplementation('recursive')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition">
+              Recursive
+            </button>
+          </div>
+        </div>
+
+        <div id="cpp-code-container" class="p-4 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed flex-1">
+          <!-- Lines rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Right: Call Stack & Auxiliary Space Visualizer -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-purple-500"></i>
+              <span>Memory &amp; Call Stack Tracer</span>
+            </h3>
+            <span id="space-complexity-pill" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              Space: O(1)
+            </span>
+          </div>
+
+          <p id="space-explanation" class="text-xs text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
+            Iterative Linear Search only uses a single loop iterator variable <code class="font-mono text-indigo-500">i</code>. No extra stack frames are allocated regardless of array size <code class="font-mono">N</code>.
+          </p>
+
+          <!-- Visual Stack Frames -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+              <span>Active Call Stack Frames</span>
+              <span id="stack-depth-label" class="font-mono text-purple-600 dark:text-purple-400">Depth: 1</span>
+            </div>
+            <div id="call-stack-container" class="min-h-[180px] max-h-[240px] overflow-y-auto p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-dashed border-slate-300 dark:border-slate-700 flex flex-col-reverse gap-2 justify-start">
+              <!-- Stack frames injected here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Pointer Variables State -->
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Current Local Variables</span>
+          <div id="local-vars-container" class="grid grid-cols-3 gap-2 font-mono text-xs">
+            <!-- Variables injected here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Complexity Mathematics & Growth Explorer (O(N) vs O(log N)) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Complexity Mathematics</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">Exponential Flattening: <span class="text-emerald-600">O(N)</span> vs. <span class="text-indigo-600 dark:text-indigo-400">O(log N)</span></h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Explore how halving the search space ($n / 2^k = 1 \implies k = \log_2 n$) scales compared to sequential scanning.</p>
+        </div>
+
+        <!-- Slide Benchmarks Quick Select -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setExplorerN(10)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition">N = 10</button>
+          <button onclick="setExplorerN(100)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition">N = 100 (Slide)</button>
+          <button onclick="setExplorerN(10000)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition">N = 10,000</button>
+          <button onclick="setExplorerN(1000000)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:opacity-90 transition">N = 1,000,000 (Slide)</button>
+        </div>
+      </div>
+
+      <!-- Interactive Slider & Comparison Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex justify-between items-center">
+              <label for="n-scale-slider" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dataset Size (N)</label>
+              <span id="explorer-n-display" class="text-lg font-mono font-extrabold text-indigo-600 dark:text-indigo-400">100</span>
+            </div>
+            <!-- Logarithmic slider from 1 (10^1) to 6 (10^6) -->
+            <input id="n-scale-slider" type="range" min="1" max="6" step="0.01" value="2" oninput="updateExplorerFromSlider(this.value)"
+              class="w-full accent-indigo-600 cursor-pointer" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400">
+              <span>10</span>
+              <span>100</span>
+              <span>1,000</span>
+              <span>10,000</span>
+              <span>100,000</span>
+              <span>1,000,000</span>
+            </div>
+          </div>
+
+          <!-- Worst Case Operation Cards -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70">
+              <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 block">Linear Search</span>
+              <span id="explorer-linear-ops" class="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white mt-1 block">100</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Worst-case ops $O(N)$</span>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70">
+              <span class="text-xs font-bold text-indigo-700 dark:text-indigo-400 block">Binary Search</span>
+              <span id="explorer-binary-ops" class="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white mt-1 block">7</span>
+              <span id="explorer-binary-exact" class="text-[11px] text-slate-500 dark:text-slate-400">$\log_2(100) \approx 6.64$</span>
+            </div>
+          </div>
+
+          <div id="explorer-speedup-banner" class="p-3 rounded-xl bg-slate-900 text-white text-xs flex items-center justify-between">
+            <span>Efficiency Speedup Factor:</span>
+            <span id="explorer-speedup" class="font-mono font-bold text-emerald-400 text-sm">14.3x faster</span>
+          </div>
+        </div>
+
+        <!-- Visual Growth Bar & SVG Curve Comparison -->
+        <div class="lg:col-span-7 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Worst-Case Operations Comparison (Visual Scale)</span>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Linear $O(N)$</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Binary $O(\log N)$</span>
+            </div>
+          </div>
+          <svg id="growth-svg" viewBox="0 0 600 210" class="w-full h-48 overflow-visible">
+            <!-- Grid lines -->
+            <line x1="50" y1="20" x2="50" y2="175" stroke="currentColor" class="text-slate-300 dark:text-slate-700" stroke-width="1.5" />
+            <line x1="50" y1="175" x2="580" y2="175" stroke="currentColor" class="text-slate-300 dark:text-slate-700" stroke-width="1.5" />
+            <line x1="50" y1="97" x2="580" y2="97" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-dasharray="4 4" />
+            <line x1="50" y1="20" x2="580" y2="20" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-dasharray="4 4" />
+
+            <!-- Axis Labels -->
+            <text x="42" y="178" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">0</text>
+            <text id="svg-y-mid" x="42" y="100" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">50</text>
+            <text id="svg-y-max" x="42" y="24" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">100</text>
+            <text x="315" y="198" text-anchor="middle" class="fill-slate-400 text-[11px] font-sans">Input Size (n) &rarr;</text>
+
+            <!-- Linear Growth Line O(n) -->
+            <line x1="50" y1="175" x2="570" y2="22" stroke="#10b981" stroke-width="3" stroke-linecap="round" />
+            <!-- Logarithmic Curve O(log n) -->
+            <path id="svg-log-curve" d="M 50 175 Q 120 165, 570 162" fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Interactive Marker Points -->
+            <circle id="svg-linear-dot" cx="570" cy="22" r="5" fill="#10b981" stroke="#fff" stroke-width="2" />
+            <circle id="svg-binary-dot" cx="570" cy="162" r="5" fill="#6366f1" stroke="#fff" stroke-width="2" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Summary Reference Table from Lecture Slides -->
+      <div class="overflow-x-auto pt-2">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+              <th class="py-3 px-4 font-bold rounded-tl-xl">Algorithm</th>
+              <th class="py-3 px-4 font-bold">Prerequisite</th>
+              <th class="py-3 px-4 font-bold">Best Time</th>
+              <th class="py-3 px-4 font-bold">Average Time</th>
+              <th class="py-3 px-4 font-bold">Worst Time</th>
+              <th class="py-3 px-4 font-bold">Space (Iterative)</th>
+              <th class="py-3 px-4 font-bold rounded-tr-xl">Space (Recursive)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400">Linear Search</td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-300">None (Works on unsorted)</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(1)</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(N)</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(N)</td>
+              <td class="py-3 px-4 font-mono font-semibold text-emerald-600 dark:text-emerald-400">O(1)</td>
+              <td class="py-3 px-4 font-mono font-semibold text-amber-600 dark:text-amber-400">O(N)</td>
+            </tr>
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4 font-bold text-indigo-600 dark:text-indigo-400">Binary Search</td>
+              <td class="py-3 px-4 text-slate-600 dark:text-slate-300">Sorted Array + Random Access</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(1)</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(log N)</td>
+              <td class="py-3 px-4 font-mono font-semibold">O(log N)</td>
+              <td class="py-3 px-4 font-mono font-semibold text-emerald-600 dark:text-emerald-400">O(1)</td>
+              <td class="py-3 px-4 font-mono font-semibold text-indigo-600 dark:text-indigo-400">O(log N)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>CSE 246: Data Structures &amp; Algorithms &bull; Searching Algorithms Interactive Lab</span>
+      <span>Adapted from Lecture Slides (Linear &amp; Binary Search)</span>
+    </div>
+  </footer>
+
+  <!-- Interactive Application Logic -->
+  <script>
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      mode: 'linear',            // 'linear' | 'binary' | 'race'
+      implementation: 'iterative', // 'iterative' | 'recursive'
+      array: [10, 50, 30, 70, 80, 60, 20, 90, 40],
+      target: 30,
+      steps: [],                 // Precomputed steps for current single mode
+      linearSteps: [],           // Precomputed steps for race mode (Linear)
+      binarySteps: [],           // Precomputed steps for race mode (Binary)
+      currentStep: 0,
+      isPlaying: false,
+      playTimer: null,
+      speedMs: 850,
+    };
+
+    // Exact C++ Implementations from CSE 246 Lecture Slides
+    const CPP_CODES = {
+      linear: {
+        iterative: {
+          filename: 'linearSearch_iterative.cpp',
+          lines: [
+            { num: 1, code: 'int linearSearch(int arr[], int size, int target) {' },
+            { num: 2, code: '    for (int i = 0; i < size; i++) {' },
+            { num: 3, code: '        if (arr[i] == target) {' },
+            { num: 4, code: '            return i; // Match found' },
+            { num: 5, code: '        }' },
+            { num: 6, code: '    }' },
+            { num: 7, code: '    return -1; // Target not present' },
+            { num: 8, code: '}' }
+          ]
+        },
+        recursive: {
+          filename: 'linearSearch_recursive.cpp',
+          lines: [
+            { num: 1, code: 'int recursiveLinearSearch(int arr[], int size, int currentIndex, int target) {' },
+            { num: 2, code: '    if (currentIndex == size) {' },
+            { num: 3, code: '        return -1; // Base Case 1: End reached' },
+            { num: 4, code: '    }' },
+            { num: 5, code: '    if (arr[currentIndex] == target) {' },
+            { num: 6, code: '        return currentIndex; // Base Case 2: Found' },
+            { num: 7, code: '    }' },
+            { num: 8, code: '    return recursiveLinearSearch(arr, size, currentIndex + 1, target);' },
+            { num: 9, code: '}' }
+          ]
+        }
+      },
+      binary: {
+        iterative: {
+          filename: 'binarySearch_iterative.cpp',
+          lines: [
+            { num: 1,  code: 'int binarySearch(int arr[], int size, int target) {' },
+            { num: 2,  code: '    int low = 0, high = size - 1;' },
+            { num: 3,  code: '    while (low <= high) {' },
+            { num: 4,  code: '        int mid = low + (high - low) / 2;' },
+            { num: 5,  code: '        if (arr[mid] == target) return mid;' },
+            { num: 6,  code: '        if (arr[mid] < target) {' },
+            { num: 7,  code: '            low = mid + 1; // Discard left half' },
+            { num: 8,  code: '        } else {' },
+            { num: 9,  code: '            high = mid - 1; // Discard right half' },
+            { num: 10, code: '        }' },
+            { num: 11, code: '    }' },
+            { num: 12, code: '    return -1; // Target not present' },
+            { num: 13, code: '}' }
+          ]
+        },
+        recursive: {
+          filename: 'binarySearch_recursive.cpp',
+          lines: [
+            { num: 1, code: 'int recursiveBinarySearch(int arr[], int low, int high, int target) {' },
+            { num: 2, code: '    if (low > high) return -1; // Base Case 1: Exhausted' },
+            { num: 3, code: '    int mid = low + (high - low) / 2;' },
+            { num: 4, code: '    if (arr[mid] == target) return mid; // Base Case 2: Found' },
+            { num: 5, code: '    if (arr[mid] > target) {' },
+            { num: 6, code: '        return recursiveBinarySearch(arr, low, mid - 1, target);' },
+            { num: 7, code: '    }' },
+            { num: 8, code: '    return recursiveBinarySearch(arr, mid + 1, high, target);' },
+            { num: 9, code: '}' }
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // TOAST NOTIFICATION HELPER (NO ALERT)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // STEP GENERATION ALGORITHMS
+    // =========================================================================
+    function isArraySorted(arr) {
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i] < arr[i - 1]) return false;
+      }
+      return true;
+    }
+
+    function generateLinearSteps(arr, target) {
+      const steps = [];
+      const n = arr.length;
+      let comparisons = 0;
+
+      // Initial state
+      steps.push({
+        type: 'init',
+        cur: -1,
+        checked: [],
+        foundIndex: -1,
+        status: 'ready',
+        comparisons: 0,
+        iterLine: 2,
+        recLine: 1,
+        stack: [`recursiveLinearSearch(arr, n=${n}, idx=0, key=${target})`],
+        message: `Initialized Linear Search for Key = ${target}. Starting from index 0.`
+      });
+
+      for (let i = 0; i < n; i++) {
+        comparisons++;
+        const isMatch = arr[i] === target;
+        const checkedBefore = Array.from({ length: i }, (_, idx) => idx);
+        const currentStack = Array.from({ length: i + 1 }, (_, d) => `recursiveLinearSearch(idx=${d}, key=${target})`);
+
+        if (isMatch) {
+          steps.push({
+            type: 'found',
+            cur: i,
+            checked: checkedBefore,
+            foundIndex: i,
+            status: 'equal',
+            comparisons,
+            iterLine: 4,
+            recLine: 6,
+            stack: currentStack,
+            message: `Step ${comparisons}: Compare Key (${target}) with arr[${i}] (${arr[i]}). Equal! Key found at index ${i}. Stop search.`
+          });
+          return steps;
+        } else {
+          steps.push({
+            type: 'compare',
+            cur: i,
+            checked: checkedBefore,
+            foundIndex: -1,
+            status: 'not_equal',
+            comparisons,
+            iterLine: 3,
+            recLine: 8,
+            stack: currentStack,
+            message: `Step ${comparisons}: Compare Key (${target}) with arr[${i}] (${arr[i]}). Not Equal, move to next element.`
+          });
+        }
+      }
+
+      // Not found
+      const fullStack = Array.from({ length: n + 1 }, (_, d) => `recursiveLinearSearch(idx=${d}, key=${target})`);
+      steps.push({
+        type: 'not_found',
+        cur: n,
+        checked: Array.from({ length: n }, (_, idx) => idx),
+        foundIndex: -1,
+        status: 'not_found',
+        comparisons,
+        iterLine: 7,
+        recLine: 3,
+        stack: fullStack,
+        message: `Reached the end of the array after ${comparisons} comparisons. Key (${target}) not found. Return -1.`
+      });
+
+      return steps;
+    }
+
+    function generateBinarySteps(arr, target) {
+      const steps = [];
+      const n = arr.length;
+      let low = 0;
+      let high = n - 1;
+      let comparisons = 0;
+      const stack = [];
+
+      // Initial state
+      steps.push({
+        type: 'init',
+        low,
+        high,
+        mid: -1,
+        foundIndex: -1,
+        status: 'ready',
+        comparisons: 0,
+        formula: `low = 0, high = ${high}`,
+        iterLine: 2,
+        recLine: 1,
+        stack: [`recursiveBinarySearch(low=0, high=${high}, key=${target})`],
+        message: `Initially: Search space is [0 ... ${high}]. Ready to find Key = ${target}.`
+      });
+
+      while (low <= high) {
+        const mid = low + Math.floor((high - low) / 2);
+        const formulaStr = `mid = ${low} + (${high} - ${low}) / 2 = ${mid}`;
+        stack.push(`recursiveBinarySearch(low=${low}, high=${high}) -> mid=${mid}`);
+        comparisons++;
+
+        if (arr[mid] === target) {
+          steps.push({
+            type: 'found',
+            low,
+            high,
+            mid,
+            foundIndex: mid,
+            status: 'equal',
+            comparisons,
+            formula: formulaStr,
+            iterLine: 5,
+            recLine: 4,
+            stack: [...stack],
+            message: `Step ${comparisons}: ${formulaStr}. arr[${mid}] (${arr[mid]}) == Key (${target}). Match found at index ${mid}!`
+          });
+          return steps;
+        } else if (arr[mid] < target) {
+          const nextLow = mid + 1;
+          steps.push({
+            type: 'go_right',
+            low,
+            high,
+            mid,
+            foundIndex: -1,
+            status: 'smaller',
+            comparisons,
+            formula: formulaStr,
+            iterLine: 7,
+            recLine: 8,
+            stack: [...stack],
+            message: `Step ${comparisons}: ${formulaStr}. Key (${target}) > arr[${mid}] (${arr[mid]}). Discard left half; new low = ${nextLow}.`
+          });
+          low = nextLow;
+        } else {
+          const nextHigh = mid - 1;
+          steps.push({
+            type: 'go_left',
+            low,
+            high,
+            mid,
+            foundIndex: -1,
+            status: 'greater',
+            comparisons,
+            formula: formulaStr,
+            iterLine: 9,
+            recLine: 6,
+            stack: [...stack],
+            message: `Step ${comparisons}: ${formulaStr}. Key (${target}) < arr[${mid}] (${arr[mid]}). Discard right half; new high = ${nextHigh}.`
+          });
+          high = nextHigh;
+        }
+      }
+
+      // Exhausted
+      stack.push(`recursiveBinarySearch(low=${low}, high=${high}) -> Base Case (low > high)`);
+      steps.push({
+        type: 'not_found',
+        low,
+        high,
+        mid: -1,
+        foundIndex: -1,
+        status: 'not_found',
+        comparisons,
+        formula: `low (${low}) > high (${high})`,
+        iterLine: 12,
+        recLine: 2,
+        stack: [...stack],
+        message: `Search space exhausted (low = ${low} > high = ${high}) after ${comparisons} comparisons. Key (${target}) not found. Return -1.`
+      });
+
+      return steps;
+    }
+
+    // =========================================================================
+    // SIMULATION CONTROLLER
+    // =========================================================================
+    function recomputeSimulation() {
+      stopPlay();
+      state.currentStep = 0;
+
+      // Check sorted status warning
+      const sorted = isArraySorted(state.array);
+      const warningEl = document.getElementById('unsorted-warning');
+      if (!sorted && (state.mode === 'binary' || state.mode === 'race')) {
+        warningEl.classList.remove('hidden');
+      } else {
+        warningEl.classList.add('hidden');
+      }
+
+      if (state.mode === 'linear') {
+        state.steps = generateLinearSteps(state.array, state.target);
+      } else if (state.mode === 'binary') {
+        state.steps = generateBinarySteps(state.array, state.target);
+      } else {
+        state.linearSteps = generateLinearSteps(state.array, state.target);
+        state.binarySteps = generateBinarySteps(state.array, state.target);
+      }
+
+      renderAll();
+    }
+
+    function getTotalSteps() {
+      if (state.mode === 'race') {
+        return Math.max(state.linearSteps.length, state.binarySteps.length);
+      }
+      return state.steps.length;
+    }
+
+    function stepForward() {
+      const maxIdx = getTotalSteps() - 1;
+      if (state.currentStep < maxIdx) {
+        state.currentStep++;
+        renderAll();
+      } else {
+        stopPlay();
+      }
+    }
+
+    function stepBackward() {
+      if (state.currentStep > 0) {
+        state.currentStep--;
+        renderAll();
+      }
+    }
+
+    function resetSimulation() {
+      stopPlay();
+      state.currentStep = 0;
+      renderAll();
+    }
+
+    function togglePlay() {
+      if (state.isPlaying) {
+        stopPlay();
+      } else {
+        const maxIdx = getTotalSteps() - 1;
+        if (state.currentStep >= maxIdx) {
+          state.currentStep = 0;
+        }
+        state.isPlaying = true;
+        updatePlayButton();
+        state.playTimer = setInterval(() => {
+          if (state.currentStep < getTotalSteps() - 1) {
+            state.currentStep++;
+            renderAll();
+          } else {
+            stopPlay();
+          }
+        }, state.speedMs);
+      }
+    }
+
+    function stopPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      updatePlayButton();
+    }
+
+    function updatePlayButton() {
+      const icon = document.getElementById('play-icon');
+      const text = document.getElementById('play-text');
+      const btn = document.getElementById('btn-play');
+      if (state.isPlaying) {
+        icon.className = 'fa-solid fa-pause';
+        text.textContent = 'Pause';
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+        btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+      } else {
+        icon.className = 'fa-solid fa-play';
+        text.textContent = 'Auto-Play';
+        btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+      }
+    }
+
+    function updateSpeed(val) {
+      const speeds = {
+        1: { ms: 1600, label: '0.5x' },
+        2: { ms: 1200, label: '0.75x' },
+        3: { ms: 850,  label: '1.0x' },
+        4: { ms: 500,  label: '1.5x' },
+        5: { ms: 250,  label: '2.5x' }
+      };
+      state.speedMs = speeds[val].ms;
+      document.getElementById('speed-label').textContent = speeds[val].label;
+      if (state.isPlaying) {
+        stopPlay();
+        togglePlay();
+      }
+    }
+
+    // =========================================================================
+    // MODE & DATASET HANDLERS
+    // =========================================================================
+    function setMode(newMode) {
+      state.mode = newMode;
+      // Update button styles
+      ['linear', 'binary', 'race'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (m === newMode) {
+          btn.className = 'mode-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow';
+          if (m === 'binary') btn.classList.replace('bg-emerald-600', 'bg-indigo-600');
+          if (m === 'race') btn.classList.replace('bg-emerald-600', 'bg-purple-600');
+        } else {
+          btn.className = 'mode-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        }
+      });
+
+      // Toggle visibility of C++ code tracer in race mode
+      const tracerSection = document.getElementById('code-tracer-section');
+      if (newMode === 'race') {
+        tracerSection.classList.add('hidden');
+      } else {
+        tracerSection.classList.remove('hidden');
+      }
+
+      recomputeSimulation();
+    }
+
+    function setImplementation(impl) {
+      state.implementation = impl;
+      const iterBtn = document.getElementById('impl-iterative');
+      const recBtn = document.getElementById('impl-recursive');
+      if (impl === 'iterative') {
+        iterBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white transition';
+        recBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition';
+      } else {
+        recBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-purple-600 text-white transition';
+        iterBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition';
+      }
+      renderAll();
+    }
+
+    function loadPreset(preset) {
+      if (preset === 'linear') {
+        state.array = [10, 50, 30, 70, 80, 60, 20, 90, 40];
+        state.target = 30;
+        document.getElementById('array-input').value = state.array.join(', ');
+        document.getElementById('key-input').value = state.target;
+        setMode('linear');
+        showToast('Loaded Lecture Slide Example 1 (Linear Search)', 'success');
+      } else if (preset === 'binary') {
+        state.array = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91];
+        state.target = 23;
+        document.getElementById('array-input').value = state.array.join(', ');
+        document.getElementById('key-input').value = state.target;
+        setMode('binary');
+        showToast('Loaded Lecture Slide Example 2 (Binary Search)', 'success');
+      }
+    }
+
+    function applyCustomArray() {
+      const raw = document.getElementById('array-input').value;
+      const parsed = raw
+        .split(',')
+        .map(s => s.trim())
+        .filter(s => s !== '')
+        .map(Number)
+        .filter(n => !Number.isNaN(n));
+
+      if (parsed.length < 2) {
+        showToast('Please enter at least 2 valid numbers separated by commas.', 'error');
+        return;
+      }
+      if (parsed.length > 20) {
+        showToast('Array capped at 20 elements for optimal visualization.', 'warning');
+        parsed.length = 20;
+      }
+
+      state.array = parsed;
+      document.getElementById('array-input').value = state.array.join(', ');
+      recomputeSimulation();
+      showToast(`Updated array with ${state.array.length} elements.`, 'success');
+    }
+
+    function generateRandomArray(sorted) {
+      const size = parseInt(document.getElementById('rand-size').value, 10) || 10;
+      const set = new Set();
+      while (set.size < size) {
+        set.add(Math.floor(Math.random() * 98) + 1);
+      }
+      let arr = Array.from(set);
+      if (sorted) {
+        arr.sort((a, b) => a - b);
+      }
+      state.array = arr;
+      // Pick an element inside array ~75% of the time
+      state.target = arr[Math.floor(Math.random() * arr.length)];
+      document.getElementById('array-input').value = arr.join(', ');
+      document.getElementById('key-input').value = state.target;
+      recomputeSimulation();
+      showToast(`Generated ${sorted ? 'sorted' : 'unsorted'} random array (N=${size}).`, 'info');
+    }
+
+    function sortCurrentArray() {
+      state.array = [...state.array].sort((a, b) => a - b);
+      document.getElementById('array-input').value = state.array.join(', ');
+      recomputeSimulation();
+      showToast('Array sorted in ascending order!', 'success');
+    }
+
+    function updateTargetKey() {
+      const val = parseInt(document.getElementById('key-input').value, 10);
+      if (Number.isNaN(val)) {
+        showToast('Please enter a valid integer key.', 'error');
+        return;
+      }
+      state.target = val;
+      recomputeSimulation();
+      showToast(`Target Key set to ${val}.`, 'info');
+    }
+
+    function setScenarioKey(type) {
+      const arr = state.array;
+      if (type === 'best') {
+        if (state.mode === 'binary') {
+          const mid = Math.floor((arr.length - 1) / 2);
+          state.target = arr[mid];
+          showToast(`Best Case for Binary Search: Middle element (${state.target})`, 'success');
+        } else {
+          state.target = arr[0];
+          showToast(`Best Case for Linear Search: First element (${state.target})`, 'success');
+        }
+      } else if (type === 'worst') {
+        state.target = arr[arr.length - 1];
+        showToast(`Worst Case (Found): Last element (${state.target})`, 'warning');
+      } else if (type === 'notfound') {
+        const maxVal = Math.max(...arr);
+        state.target = maxVal + 15;
+        showToast(`Worst Case (Not Found): Key = ${state.target} -> returns -1`, 'error');
+      }
+      document.getElementById('key-input').value = state.target;
+      recomputeSimulation();
+    }
+
+    // =========================================================================
+    // RENDERING ENGINE
+    // =========================================================================
+    function renderAll() {
+      const totalSteps = getTotalSteps();
+      const stepNum = state.currentStep;
+
+      // Update Step Counter & Navigation Buttons
+      document.getElementById('metric-step').textContent = `${stepNum} / ${totalSteps - 1}`;
+      document.getElementById('btn-prev').disabled = stepNum === 0;
+      document.getElementById('btn-next').disabled = stepNum >= totalSteps - 1;
+
+      if (state.mode === 'linear') {
+        const step = state.steps[stepNum];
+        document.getElementById('metric-comparisons').textContent = step.comparisons;
+        updateComplexityBadge(step, 'linear');
+        renderLinearStage(step, document.getElementById('visualizer-stage'));
+        renderCodeAndStack(step, 'linear');
+      } else if (state.mode === 'binary') {
+        const step = state.steps[stepNum];
+        document.getElementById('metric-comparisons').textContent = step.comparisons;
+        updateComplexityBadge(step, 'binary');
+        renderBinaryStage(step, document.getElementById('visualizer-stage'));
+        renderCodeAndStack(step, 'binary');
+      } else {
+        renderRaceStage(stepNum);
+      }
+    }
+
+    function updateComplexityBadge(step, algo) {
+      const badge = document.getElementById('complexity-badge');
+      if (step.type === 'found') {
+        if (step.comparisons === 1) {
+          badge.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-700 text-xs font-bold text-emerald-800 dark:text-emerald-300';
+          badge.textContent = 'Best Case: O(1) — 1 Comparison!';
+        } else {
+          const maxOps = algo === 'linear' ? state.array.length : Math.ceil(Math.log2(state.array.length + 1));
+          const isWorst = step.comparisons >= maxOps;
+          badge.className = 'px-3 py-1.5 rounded-xl bg-indigo-100 dark:bg-indigo-950 border border-indigo-300 dark:border-indigo-700 text-xs font-bold text-indigo-800 dark:text-indigo-300';
+          badge.textContent = isWorst
+            ? (algo === 'linear' ? 'Worst Case: O(N)' : 'Worst Case: O(log N)')
+            : (algo === 'linear' ? 'Average Case: O(N)' : 'Average Case: O(log N)');
+        }
+      } else if (step.type === 'not_found') {
+        badge.className = 'px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-950 border border-rose-300 dark:border-rose-700 text-xs font-bold text-rose-800 dark:text-rose-300';
+        badge.textContent = algo === 'linear' ? 'Worst Case: O(N) — Not Found' : 'Worst Case: O(log N) — Not Found';
+      } else {
+        badge.className = 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300';
+        badge.textContent = algo === 'linear' ? 'Sequential Scan O(N)' : 'Divide & Conquer O(log N)';
+      }
+    }
+
+    // Render Linear Search Visual Array
+    function renderLinearStage(step, container, compact = false) {
+      const statusBadge =
+        step.status === 'equal'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"><i class="fa-solid fa-check mr-1"></i>Equal (Match Found!)</span>`
+          : step.status === 'not_equal'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-700"><i class="fa-solid fa-xmark mr-1"></i>Not Equal</span>`
+          : step.status === 'not_found'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Returned -1 (Not Present)</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Ready</span>`;
+
+      const boxesHtml = state.array.map((val, idx) => {
+        const isCur = idx === step.cur;
+        const isChecked = step.checked.includes(idx);
+        const isFound = idx === step.foundIndex;
+
+        let boxStyle = 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100';
+        if (isFound) {
+          boxStyle = 'bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/30 scale-105 animate-pop ring-4 ring-emerald-500/20';
+        } else if (isCur) {
+          boxStyle = 'bg-amber-50 dark:bg-amber-950/60 border-amber-500 text-amber-900 dark:text-amber-200 shadow-md scale-105 ring-4 ring-amber-500/20';
+        } else if (isChecked) {
+          boxStyle = 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 opacity-60';
+        }
+
+        const keyBadge = isCur
+          ? `<div class="mb-1.5 flex flex-col items-center">
+               <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${isFound ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'} shadow-sm">
+                 Key: ${state.target}
+               </span>
+               <i class="fa-solid fa-caret-down ${isFound ? 'text-emerald-600' : 'text-rose-600'} -mt-1 text-sm"></i>
+             </div>`
+          : `<div class="h-7"></div>`;
+
+        const curPointer = isCur
+          ? `<div class="mt-1.5 text-center">
+               <span class="text-[11px] font-mono font-bold uppercase tracking-wider ${isFound ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">Cur</span>
+             </div>`
+          : `<div class="h-5"></div>`;
+
+        return `
+          <div class="flex flex-col items-center shrink-0">
+            ${keyBadge}
+            <span class="text-[11px] font-mono text-slate-400 mb-1">${idx}</span>
+            <div class="array-box ${compact ? 'w-11 h-11 text-sm' : 'w-12 h-12 sm:w-14 sm:h-14 text-base sm:text-lg'} rounded-xl border-2 font-mono font-bold flex items-center justify-center ${boxStyle}">
+              ${val}
+            </div>
+            ${curPointer}
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Step Narration Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                ${String(step.comparisons).padStart(2, '0')}
+              </span>
+              <p class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">${step.message}</p>
+            </div>
+            ${statusBadge}
+          </div>
+
+          <!-- Visual Array Track -->
+          <div class="overflow-x-auto pb-2">
+            <div class="flex items-center justify-start sm:justify-center gap-2 sm:gap-2.5 min-w-max px-2">
+              ${boxesHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render Binary Search Visual Array
+    function renderBinaryStage(step, container, compact = false) {
+      const statusBadge =
+        step.status === 'equal'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"><i class="fa-solid fa-check mr-1"></i>Equal (Found!)</span>`
+          : step.status === 'smaller'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700">arr[mid] &lt; Key &rarr; Go Right</span>`
+          : step.status === 'greater'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-700">arr[mid] &gt; Key &rarr; Go Left</span>`
+          : step.status === 'not_found'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">Exhausted &rarr; Return -1</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Ready</span>`;
+
+      const boxesHtml = state.array.map((val, idx) => {
+        const isMid = idx === step.mid;
+        const isFound = idx === step.foundIndex;
+        const inActiveRange = idx >= step.low && idx <= step.high && step.status !== 'not_found';
+
+        let boxStyle = 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100';
+        if (isFound) {
+          boxStyle = 'bg-emerald-500 border-emerald-600 text-white shadow-lg shadow-emerald-500/30 scale-105 animate-pop ring-4 ring-emerald-500/20';
+        } else if (isMid) {
+          boxStyle = 'bg-indigo-600 border-indigo-700 text-white shadow-md scale-105 ring-4 ring-indigo-500/20';
+        } else if (!inActiveRange) {
+          // Discarded half
+          boxStyle = 'bg-slate-100 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800/80 text-slate-300 dark:text-slate-700 opacity-45';
+        } else {
+          // Active [Low ... High] range
+          boxStyle = 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-300 dark:border-indigo-800 text-slate-900 dark:text-slate-100';
+        }
+
+        const keyBadge = isMid
+          ? `<div class="mb-1.5 flex flex-col items-center">
+               <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${isFound ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white'} shadow-sm">
+                 Key: ${state.target}
+               </span>
+               <i class="fa-solid fa-caret-down ${isFound ? 'text-emerald-600' : 'text-indigo-600'} -mt-1 text-sm"></i>
+             </div>`
+          : `<div class="h-7"></div>`;
+
+        // Collect Low / Mid / High labels for this index
+        const labels = [];
+        if (idx === step.low && step.status !== 'not_found') labels.push('<span class="text-emerald-600 dark:text-emerald-400">Low</span>');
+        if (idx === step.mid) labels.push('<span class="text-indigo-600 dark:text-indigo-400">Mid</span>');
+        if (idx === step.high && step.status !== 'not_found') labels.push('<span class="text-rose-600 dark:text-rose-400">High</span>');
+
+        const pointerHtml = labels.length > 0
+          ? `<div class="mt-1.5 flex flex-col items-center text-[10px] sm:text-[11px] font-mono font-bold leading-tight">
+               ${labels.join('')}
+             </div>`
+          : `<div class="h-6"></div>`;
+
+        return `
+          <div class="flex flex-col items-center shrink-0">
+            ${keyBadge}
+            <span class="text-[11px] font-mono text-slate-400 mb-1">${idx}</span>
+            <div class="array-box ${compact ? 'w-11 h-11 text-sm' : 'w-12 h-12 sm:w-14 sm:h-14 text-base sm:text-lg'} rounded-xl border-2 font-mono font-bold flex items-center justify-center ${boxStyle}">
+              ${val}
+            </div>
+            ${pointerHtml}
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Step Narration & Formula Pill -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                ${String(step.comparisons).padStart(2, '0')}
+              </span>
+              <p class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">${step.message}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                ${step.formula}
+              </span>
+              ${statusBadge}
+            </div>
+          </div>
+
+          <!-- Visual Array Track -->
+          <div class="overflow-x-auto pb-2">
+            <div class="flex items-start justify-start sm:justify-center gap-2 sm:gap-2.5 min-w-max px-2">
+              ${boxesHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render Side-by-Side Race Comparison Mode
+    function renderRaceStage(stepNum) {
+      const linStep = state.linearSteps[Math.min(stepNum, state.linearSteps.length - 1)];
+      const binStep = state.binarySteps[Math.min(stepNum, state.binarySteps.length - 1)];
+
+      const maxComparisons = Math.max(linStep.comparisons, binStep.comparisons);
+      document.getElementById('metric-comparisons').textContent = `Lin: ${linStep.comparisons} | Bin: ${binStep.comparisons}`;
+
+      const badge = document.getElementById('complexity-badge');
+      badge.className = 'px-3 py-1.5 rounded-xl bg-purple-100 dark:bg-purple-950 border border-purple-300 dark:border-purple-700 text-xs font-bold text-purple-800 dark:text-purple-300';
+      badge.textContent = `Race Mode: O(N) vs O(log N)`;
+
+      const stage = document.getElementById('visualizer-stage');
+      stage.innerHTML = `
+        <div class="grid grid-cols-1 gap-6">
+          <!-- Linear Search Lane -->
+          <div class="p-4 rounded-2xl border-2 ${linStep.type === 'found' ? 'border-emerald-500 bg-emerald-50/10' : 'border-slate-200 dark:border-slate-800'} space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Linear Search O(N)</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Comparisons: <strong class="text-slate-900 dark:text-white">${linStep.comparisons}</strong></span>
+              </div>
+              ${linStep.type === 'found' ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-flag-checkered mr-1"></i>Finished!</span>' : ''}
+            </div>
+            <div id="race-linear-lane"></div>
+          </div>
+
+          <!-- Binary Search Lane -->
+          <div class="p-4 rounded-2xl border-2 ${binStep.type === 'found' ? 'border-indigo-500 bg-indigo-50/10' : 'border-slate-200 dark:border-slate-800'} space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Binary Search O(log N)</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">Comparisons: <strong class="text-slate-900 dark:text-white">${binStep.comparisons}</strong></span>
+              </div>
+              ${binStep.type === 'found' ? '<span class="text-xs font-bold text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-trophy mr-1"></i>Finished in ' + binStep.comparisons + ' step(s)!</span>' : ''}
+            </div>
+            <div id="race-binary-lane"></div>
+          </div>
+        </div>
+      `;
+
+      renderLinearStage(linStep, document.getElementById('race-linear-lane'), true);
+      renderBinaryStage(binStep, document.getElementById('race-binary-lane'), true);
+    }
+
+    // Render Synchronized C++ Code & Call Stack
+    function renderCodeAndStack(step, algo) {
+      const codeObj = CPP_CODES[algo][state.implementation];
+      document.getElementById('code-title').textContent = codeObj.filename;
+
+      const activeLine = state.implementation === 'iterative' ? step.iterLine : step.recLine;
+      const codeHtml = codeObj.lines.map(line => {
+        const isHighlighted = line.num === activeLine;
+        return `
+          <div class="code-line px-3 py-1 rounded-lg flex items-center gap-3 ${isHighlighted ? 'bg-indigo-500/25 border-l-4 border-indigo-400 text-white font-semibold' : 'text-slate-400 border-l-4 border-transparent'}">
+            <span class="w-5 text-right select-none text-slate-600 text-xs">${line.num}</span>
+            <pre class="whitespace-pre">${escapeHtml(line.code)}</pre>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cpp-code-container').innerHTML = codeHtml;
+
+      // Space complexity & Call Stack update
+      const spacePill = document.getElementById('space-complexity-pill');
+      const spaceExp = document.getElementById('space-explanation');
+      const stackContainer = document.getElementById('call-stack-container');
+      const depthLabel = document.getElementById('stack-depth-label');
+
+      if (state.implementation === 'iterative') {
+        spacePill.textContent = 'Auxiliary Space: O(1)';
+        spacePill.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+        spaceExp.innerHTML = algo === 'linear'
+          ? 'Iterative Linear Search uses constant extra memory <code class="font-mono font-bold">O(1)</code>—only loop index <code class="font-mono">i</code> is stored.'
+          : 'Iterative Binary Search uses constant extra memory <code class="font-mono font-bold">O(1)</code>—only pointers <code class="font-mono">low</code>, <code class="font-mono">high</code>, and <code class="font-mono">mid</code> are stored.';
+        depthLabel.textContent = 'Stack Frames: 1 (Constant)';
+        stackContainer.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-mono text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
+            <span>main() &rarr; ${algo}Search()</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px]">O(1) Frame</span>
+          </div>
+        `;
+      } else {
+        const complexityText = algo === 'linear' ? 'O(N)' : 'O(log N)';
+        spacePill.textContent = `Auxiliary Space: ${complexityText}`;
+        spacePill.className = 'px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300';
+        spaceExp.innerHTML = algo === 'linear'
+          ? 'Recursive Linear Search pushes a new frame onto the call stack for each element checked, requiring <code class="font-mono font-bold">O(N)</code> auxiliary stack space.'
+          : 'Recursive Binary Search halves the problem per call, resulting in a maximum call stack depth of <code class="font-mono font-bold">O(log N)</code>.';
+
+        const frames = step.stack || [];
+        depthLabel.textContent = `Active Depth: ${frames.length}`;
+        stackContainer.innerHTML = frames.map((frame, i) => {
+          const isTop = i === frames.length - 1;
+          return `
+            <div class="p-2.5 rounded-lg border text-xs font-mono flex items-center justify-between transition-all ${
+              isTop
+                ? 'bg-purple-600 text-white border-purple-500 shadow-sm font-semibold'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+            }">
+              <span class="truncate">${frame}</span>
+              <span class="text-[10px] opacity-80 ml-2 shrink-0">#${i + 1}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Local Variables
+      const varsContainer = document.getElementById('local-vars-container');
+      if (algo === 'linear') {
+        varsContainer.innerHTML = `
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">index (i)</span>
+            <span class="font-bold text-slate-900 dark:text-white">${step.cur >= 0 ? step.cur : 'init'}</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">arr[i]</span>
+            <span class="font-bold text-amber-600 dark:text-amber-400">${step.cur >= 0 && step.cur < state.array.length ? state.array[step.cur] : '-'}</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">target</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400">${state.target}</span>
+          </div>
+        `;
+      } else {
+        varsContainer.innerHTML = `
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">low</span>
+            <span class="font-bold text-emerald-600 dark:text-emerald-400">${step.low}</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">mid</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400">${step.mid >= 0 ? step.mid : '-'}</span>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
+            <span class="text-[10px] text-slate-400 block">high</span>
+            <span class="font-bold text-rose-600 dark:text-rose-400">${step.high}</span>
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // =========================================================================
+    // COMPLEXITY & GROWTH EXPLORER (O(N) vs O(log N))
+    // =========================================================================
+    function setExplorerN(n) {
+      const log10Val = Math.log10(n);
+      document.getElementById('n-scale-slider').value = log10Val;
+      updateExplorerDisplay(n);
+    }
+
+    function updateExplorerFromSlider(sliderVal) {
+      const n = Math.round(Math.pow(10, parseFloat(sliderVal)));
+      updateExplorerDisplay(n);
+    }
+
+    function updateExplorerDisplay(n) {
+      const linearOps = n;
+      const log2Exact = Math.log2(n);
+      const binaryOps = Math.ceil(log2Exact);
+      const speedup = (linearOps / Math.max(1, binaryOps)).toFixed(1);
+
+      document.getElementById('explorer-n-display').textContent = n.toLocaleString();
+      document.getElementById('explorer-linear-ops').textContent = linearOps.toLocaleString();
+      document.getElementById('explorer-binary-ops').textContent = binaryOps.toLocaleString();
+      document.getElementById('explorer-binary-exact').textContent = `log₂(${n.toLocaleString()}) ≈ ${log2Exact.toFixed(2)}`;
+      document.getElementById('explorer-speedup').textContent = `${Number(speedup).toLocaleString()}x fewer ops`;
+
+      // Update SVG Chart Labels & Dots
+      document.getElementById('svg-y-max').textContent = n >= 10000 ? `${(n / 1000).toFixed(0)}k` : n;
+      document.getElementById('svg-y-mid').textContent = n >= 10000 ? `${(n / 2000).toFixed(0)}k` : Math.round(n / 2);
+
+      // Position binary dot proportional to binaryOps / linearOps
+      const ratio = Math.min(1, binaryOps / linearOps);
+      const yPos = 175 - ratio * 153;
+      document.getElementById('svg-binary-dot').setAttribute('cy', yPos.toFixed(1));
+      document.getElementById('svg-log-curve').setAttribute('d', `M 50 175 Q 110 ${Math.max(30, yPos - 6).toFixed(1)}, 570 ${yPos.toFixed(1)}`);
+    }
+
+    // =========================================================================
+    // THEME TOGGLE (DARK / LIGHT)
+    // =========================================================================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        icon.className = 'fa-solid fa-moon';
+      } else {
+        html.classList.add('dark');
+        icon.className = 'fa-solid fa-sun text-amber-400';
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZE ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateExplorerDisplay(100);
+      recomputeSimulation();
+    });
+  </script>
+</body>
+</html>
